@@ -1,5 +1,3 @@
-import struct
-
 from .head_meter import measure
 from .latch import Latch
 
@@ -10,5 +8,5 @@ class Head:
 
     def expose(self, scan):
         cells = scan.snapshot()
-        self.bank.load(struct.pack('<HHII', *measure(cells)))
+        self.bank.load(measure(cells))
         return cells

@@ -1,20 +1,20 @@
-import struct
-import zlib
-from functools import reduce
-from operator import xor
+"""复核台侧的锁存记录读取与候选原线校验。
 
-from .samples import pack
+与 ``head_meter`` 使用同一份 12 字节布局和同一个顺序指纹，
+保证采集头锁存的原线信息能被复核台逐候选核对。
+"""
+
+from .head_meter import RECORD, fingerprint
+from .samples import CELLS
 
 
 class Record:
     def __init__(self, image):
-        self.total, self.parity, self.moment, self.check = struct.unpack('<HHII', image)
+        self.total, self.digest = RECORD.unpack(image)
 
     def accepts(self, cells):
-        if sum(cells) & 65535 != self.total:
+        if len(cells) != CELLS:
             return False
-        if reduce(xor, cells, 0) != self.parity:
+        if sum(cells) != self.total:
             return False
-        if sum(i * v for i, v in enumerate(cells)) != self.moment:
-            return False
-        return zlib.crc32(pack(cells)) == self.check
+        return fingerprint(cells) == self.digest
